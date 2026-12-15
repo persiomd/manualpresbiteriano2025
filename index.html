@@ -26,7 +26,7 @@ main{max-width:680px;margin:0 auto;padding:16px 16px 90px}
 sup{color:var(--v);font-weight:700;cursor:pointer;padding:0 2px}
 .nav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0}
 .nav span{color:var(--mu);font-size:14px}
-mark{background:#ffe27a;color:#222;border-radius:3px}
+mark{background:#ffe27a;color:#222;border-radius:3px;padding:0 1px}#lh{margin:8px 0;font-size:14px;min-height:40px}
 .res{display:block;width:100%;text-align:left;margin:8px 0;font-size:15px}.res small{color:var(--mu);display:block}
 #sheet{position:fixed;inset:auto 0 0 0;max-height:70vh;overflow:auto;background:var(--bg);border-top:4px solid var(--v);border-radius:18px 18px 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);transform:translateY(105%);transition:transform .25s;z-index:9;font:15px/1.55 Georgia,serif}
 #sheet.on{transform:none}
@@ -43,7 +43,7 @@ function apply(){R.style.setProperty("--fs",S.fs+"px");S.t?R.setAttribute("data-
 apply();
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
 function norm(s){return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
-function fmt(s){s=esc(s).replace(/\[\[(\d+)\]\]/g,'<sup data-n="$1" tabindex="0" role="button" aria-label="Nota $1">$1</sup>');
+function fmt(s){s=s.split(/(\[\[\d+\]\])/).map(function(p){var m=p.match(/^\[\[(\d+)\]\]$/);return m?'<sup data-n="'+m[1]+'" tabindex="0" role="button" aria-label="Nota '+m[1]+'">'+m[1]+"</sup>":mk(p,Q)}).join("");
 return s.replace(/^((Art\.\s?\d+º?\.?)|(§\s?\d+º)|(Parágrafo único\.))/,"<b>$1</b>")}
 function closeSheet(){sheet.classList.remove("on")}
 function go(h){location.hash=h}
@@ -58,24 +58,43 @@ function home(){closeSheet();var h='<input class="busca" id="q" type="search" pl
 D.map(function(d,i){return'<button data-d="'+i+'">'+esc(d.title)+'<small>'+(d.sig?d.sig+" · ":"")+"págs. "+d.pages[0].p+"–"+d.pages[d.pages.length-1].p+'</small></button>'}).join("")+"</div></div>";
 app.innerHTML=h;var q=document.getElementById("q"),res=document.getElementById("res"),lst=document.getElementById("lst");
 app.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){go("#/"+D[b.dataset.d].id+"/0")}});
-q.oninput=function(){var v=norm(q.value.trim());if(v.length<3){res.innerHTML="";lst.style.display="";return}
-lst.style.display="none";var out=[],tot=0;
-D.forEach(function(d,di){d.pages.forEach(function(p,pi){if(out.length>=60)return;var tx=norm((p.t||[]).concat(p.n||[]).join(" ").replace(/\[\[\d+\]\]/g,""));var i=tx.indexOf(v);if(i<0)return;
-var raw=(p.t||[]).concat(p.n||[]).join(" ").replace(/\[\[\d+\]\]/g,"");var a=Math.max(0,i-50);
-out.push('<button class="res" data-h="#/'+d.id+'/'+pi+'">'+esc(raw.slice(a,i+90))+'…<small>'+esc(d.title)+" · pág. "+p.p+"</small></button>")})});
-res.innerHTML=out.length?out.join(""):"<p>Nada encontrado.</p>";res.querySelectorAll("[data-h]").forEach(function(b){b.onclick=function(){go(b.dataset.h)}})}}
-function leitor(id,pi){var di=D.findIndex(function(d){return d.id===id});if(di<0)return home();var d=D[di];pi=Math.max(0,Math.min(d.pages.length-1,pi|0));var pg=d.pages[pi];
+var F="todos";q.oninput=function(){var qs=q.value.trim();var T=terms(qs);if(qs.length<2||!T.length){res.innerHTML="";lst.style.display="";Q=[];return}
+lst.style.display="none";Q=T;var am=norm(qs).match(/^art(?:igo|\.)?\s*(\d+)\s*o?$/),A=[],N=[];
+units().forEach(function(u){var ok=am?u.label==="Art. "+am[1]+"º"||u.label==="Art. "+am[1]:T.every(function(t){return u.nt.indexOf(t)>=0});if(ok)A.push(u)});
+if(!am)notes().forEach(function(n){if(T.every(function(t){return n.nt.indexOf(t)>=0}))N.push(n)});
+var cnt={};A.forEach(function(u){cnt[u.di]=(cnt[u.di]||0)+1});
+function draw(){var L=F==="notas"?[]:A.filter(function(u){return F==="todos"||String(u.di)===F});var LN=(F==="todos"||F==="notas")?N:[];
+var chips='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0"><button data-f="todos">Todos ('+(A.length+N.length)+')</button>'+Object.keys(cnt).map(function(k){return'<button data-f="'+k+'">'+esc(D[k].sig||D[k].title.replace("Modelo de Regimento Interno","RI").replace("Modelo de ","").slice(0,24))+" ("+cnt[k]+")</button>"}).join("")+(N.length?'<button data-f="notas">Notas ('+N.length+")</button>":"")+"</div>";
+var out=L.slice(0,80).map(function(u){return'<button class="res" data-h="#/'+D[u.di].id+"/"+u.pi+"/"+u.ti+'"><b>'+esc(u.label)+"</b> "+snip(u.label.indexOf("Art.")===0?u.txt.replace(/^Art\.\s?\d+º?\.?\s*/,""):u.txt,T)+"<small>"+esc(D[u.di].title)+" · pág. "+D[u.di].pages[u.pi].p+"</small></button>"}).join("");
+var on=LN.slice(0,40).map(function(n){return'<button class="res" data-h="#/'+D[n.di].id+"/"+n.pi+'"><b>Nota '+n.num+"</b> "+snip(n.txt,T)+"<small>"+esc(D[n.di].title)+" · pág. "+D[n.di].pages[n.pi].p+"</small></button>"}).join("");
+res.innerHTML="<p><small>"+(A.length+N.length)+" resultado(s). Palavras em qualquer ordem.</small></p>"+chips+(out||on?out+(on&&out?"<h3>Notas</h3>":"")+on:"<p>Nada encontrado.</p>")+(L.length>80?"<p><small>Mostrando 80 de "+L.length+". Use os filtros ou acrescente palavras.</small></p>":"");
+res.querySelectorAll("[data-h]").forEach(function(b){b.onclick=function(){go(b.dataset.h)}});res.querySelectorAll("[data-f]").forEach(function(b){b.onclick=function(){F=b.dataset.f;draw()}})}
+draw()}}
+var Q=[],UN=null,NO=null;
+function terms(s){return norm(s).split(/\s+/).filter(function(t){return t.length>=2})}
+function strip(s){return s.replace(/\[\[\d+\]\]/g,"")}
+function units(){if(UN)return UN;UN=[];D.forEach(function(d,di){var c=null;d.pages.forEach(function(pg,pi){(pg.t||[]).forEach(function(t,ti){
+if(t[0]==="#"){var hh=t.slice(1);if(c&&!c.txt){c.label=(c.label+" – "+hh).slice(0,70)}else{c={di:di,pi:pi,ti:ti,label:hh.slice(0,70),txt:""};UN.push(c)}return}
+var m=t.match(/^Art\.\s?(\d+º?)/);if(m){c={di:di,pi:pi,ti:ti,label:"Art. "+m[1],txt:""};UN.push(c)}else if(!c){c={di:di,pi:pi,ti:ti,label:"pág. "+pg.p,txt:""};UN.push(c)}
+c.txt+=(c.txt?" ":"")+strip(t)})})});UN.forEach(function(u){u.nt=norm(u.txt)});UN=UN.filter(function(u){return u.txt});return UN}
+function notes(){if(NO)return NO;NO=[];D.forEach(function(d,di){d.pages.forEach(function(pg,pi){(pg.n||[]).forEach(function(t){var m=t.match(/^\[\[(\d+)\]\]\s*([\s\S]*)/);if(m){NO.push({di:di,pi:pi,num:m[1],txt:m[2],nt:norm(m[2])})}})})});return NO}
+function ranges(raw,T){var map=[],n="";for(var i=0;i<raw.length;i++){var c=raw[i].normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();for(var k=0;k<c.length;k++){n+=c[k];map.push(i)}}
+var R=[];T.forEach(function(t){var p=0,i;while((i=n.indexOf(t,p))>=0){R.push([map[i],map[i+t.length-1]+1]);p=i+t.length}});R.sort(function(a,b){return a[0]-b[0]});
+var M=[];R.forEach(function(r){var l=M[M.length-1];if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else M.push(r.slice())});return M}
+function mk(raw,T){if(!T||!T.length)return esc(raw);var M=ranges(raw,T),o="",p=0;M.forEach(function(r){o+=esc(raw.slice(p,r[0]))+"<mark>"+esc(raw.slice(r[0],r[1]))+"</mark>";p=r[1]});return o+esc(raw.slice(p))}
+function snip(txt,T){var M=ranges(txt,T),a=M.length?Math.max(0,M[0][0]-60):0;var s=txt.slice(a,a+300);return(a?"…":"")+mk(s,T)+(a+300<txt.length?"…":"")}
+function leitor(id,pi,ti){var di=D.findIndex(function(d){return d.id===id});if(di<0)return home();var d=D[di];pi=Math.max(0,Math.min(d.pages.length-1,pi|0));var pg=d.pages[pi];
 try{localStorage.setItem("pos",location.hash)}catch(e){}
-var body=(pg.t||[]).map(function(t){return t[0]==="#"?"<h3>"+esc(t.slice(1))+"</h3>":"<p>"+fmt(t)+"</p>"}).join("");
-var notas=(pg.n||[]).length?'<div class="n">'+pg.n.map(function(t){return"<p>"+esc(t.replace(/\[\[(\d+)\]\]/,"$1 – "))+"</p>"}).join("")+"</div>":"";
+var body=(pg.t||[]).map(function(t){return t[0]==="#"?"<h3>"+mk(t.slice(1),Q)+"</h3>":"<p>"+fmt(t)+"</p>"}).join("");
+var notas=(pg.n||[]).length?'<div class="n">'+pg.n.map(function(t){return"<p>"+mk(t.replace(/\[\[(\d+)\]\]/,"$1 – "),Q)+"</p>"}).join("")+"</div>":"";
 var nav='<div class="nav"><button id="pv"'+(pi?"":" disabled")+'>◀ Anterior</button><span>pág. '+pg.p+" · "+(pi+1)+"/"+d.pages.length+'</span><button id="pr"'+(pi<d.pages.length-1?"":" disabled")+'>Próxima ▶</button></div>';
 app.innerHTML='<button id="vo">← Documentos</button><div class="faixa">'+esc(d.title)+"</div>"+nav+'<div class="ler">'+body+notas+"</div>"+nav.replace(/id="p/g,'id="q').replace(/id="pv"/,'id="pv2"');
-window.scrollTo(0,0);closeSheet();
+closeSheet();if(Q.length)app.insertAdjacentHTML("afterbegin",'<button id="lh">✕ Limpar destaque: '+esc(Q.join(" "))+"</button>");var lh=document.getElementById("lh");if(lh)lh.onclick=function(){Q=[];leitor(id,pi,ti)};var tg=ti!=null?app.querySelectorAll(".ler > p, .ler > h3")[ti]:null;var fm=app.querySelector(".ler mark");if(tg&&tg.scrollIntoView){tg.scrollIntoView({block:"start"});window.scrollBy(0,-70)}else window.scrollTo(0,0);
 document.getElementById("vo").onclick=function(){go("#")};
 [["pv",-1],["pv2",-1],["pr",1],["qr",1]].forEach(function(x){var b=document.getElementById(x[0]);if(b)b.onclick=function(){go("#/"+id+"/"+(pi+x[1]))}});
 var pr2=app.querySelectorAll(".nav button");pr2.forEach(function(b,i){b.onclick=function(){go("#/"+id+"/"+(pi+(i%2?1:-1)))}});
 app.querySelectorAll("sup").forEach(function(s){function o(){showNote(d,pi,s.dataset.n)}s.onclick=o;s.onkeydown=function(e){if(e.key==="Enter")o()}})}
-function rota(){var m=location.hash.match(/^#\/([^/]+)\/(\d+)/);m?leitor(m[1],+m[2]):home()}
+function rota(){var m=location.hash.match(/^#\/([^/]+)\/(\d+)(?:\/(\d+))?/);m?leitor(m[1],+m[2],m[3]==null?null:+m[3]):home()}
 document.getElementById("mais").onclick=function(){S.fs=Math.min(30,S.fs+2);apply();save()};
 document.getElementById("menos").onclick=function(){S.fs=Math.max(14,S.fs-2);apply();save()};
 document.getElementById("tema").onclick=function(){S.t=S.t?"":"d";apply();save()};
