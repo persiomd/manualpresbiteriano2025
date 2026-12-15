@@ -54,10 +54,12 @@ if(!parts){var m2=noteIndex(doc.pages[pi+1]||{});parts=null}
 var nx=doc.pages[pi+1];if(parts&&nx){var c=noteIndex(nx)._c;if(c&&parts===m[Object.keys(m).pop()])parts=parts.concat(c)}
 sheet.innerHTML='<b>Nota '+n+'</b><br>'+(parts?parts.map(function(t){return"<p>"+esc(t)+"</p>"}).join(""):"<p>Nota no rodapé desta página.</p>")+'<button id="fx">Fechar</button>';
 sheet.classList.add("on");document.getElementById("fx").onclick=closeSheet}
-function home(){closeSheet();var h='<input class="busca" id="q" type="search" placeholder="Buscar em todo o Manual (ex.: jubilação, art. 83)" aria-label="Buscar"><div id="res"></div><div id="lst"><div class="faixa">Manual Presbiteriano<br><small style="font:400 14px Arial">com notas remissivas · Edição 2025</small></div><div class="lista">'+
+function cont(){var p="";try{p=localStorage.getItem("pos")||""}catch(e){}var m=p.match(/^#\/([^/]+)\/(\d+)/);if(!m)return"";var d=D.filter(function(x){return x.id===m[1]})[0];if(!d||!d.pages[+m[2]])return"";
+return'<button data-c="'+esc(p)+'" style="width:100%;margin-top:12px;text-align:left"><b>Continuar de onde parou</b><br><small>'+esc(d.title)+" · pág. "+d.pages[+m[2]].p+"</small></button>"}
+function home(){closeSheet();var h='<input class="busca" id="q" type="search" placeholder="Buscar em todo o Manual (ex.: jubilação, art. 83)" aria-label="Buscar"><div id="res"></div><div id="lst">'+cont()+'<div class="faixa">Manual Presbiteriano<br><small style="font:400 14px Arial">com notas remissivas · Edição 2025</small></div><div class="lista">'+
 D.map(function(d,i){return'<button data-d="'+i+'">'+esc(d.title)+'<small>'+(d.sig?d.sig+" · ":"")+"págs. "+d.pages[0].p+"–"+d.pages[d.pages.length-1].p+'</small></button>'}).join("")+"</div></div>";
 app.innerHTML=h;var q=document.getElementById("q"),res=document.getElementById("res"),lst=document.getElementById("lst");
-app.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){go("#/"+D[b.dataset.d].id+"/0")}});
+app.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){go(b.dataset.c)}});app.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){go("#/"+D[b.dataset.d].id+"/0")}});
 var F="todos";q.oninput=function(){var qs=q.value.trim();var T=terms(qs);if(qs.length<2||!T.length){res.innerHTML="";lst.style.display="";Q=[];return}
 lst.style.display="none";Q=T;var am=norm(qs).match(/^art(?:igo|\.)?\s*(\d+)\s*o?$/),A=[],N=[];
 units().forEach(function(u){var ok=am?u.label==="Art. "+am[1]+"º"||u.label==="Art. "+am[1]:T.every(function(t){return u.nt.indexOf(t)>=0});if(ok)A.push(u)});
@@ -103,7 +105,7 @@ document.addEventListener("click",function(e){if(!sheet.contains(e.target)&&!e.t
 window.addEventListener("hashchange",rota);
 app.innerHTML="<p>Carregando o Manual…</p>";
 fetch("data.json").then(function(r){return r.json()}).then(function(j){D=j.filter(function(d){return d.pages.length});
-var p="";try{p=localStorage.getItem("pos")||""}catch(e){}if(!location.hash&&p&&p.indexOf("#/")===0)location.hash=p;rota()})
+rota()})
 .catch(function(){app.innerHTML="<p>Não foi possível carregar o Manual. Verifique a conexão e tente novamente.</p>"});
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
