@@ -26,14 +26,14 @@ main{max-width:680px;margin:0 auto;padding:16px 16px 90px}
 sup{color:var(--v);font-weight:700;cursor:pointer;padding:0 2px}
 .nav{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:10px 0}
 .nav span{color:var(--mu);font-size:14px}
-mark{background:#ffe27a;color:#222;border-radius:3px;padding:0 1px}#lh{margin:8px 0;font-size:14px;min-height:40px}
+mark{background:#ffe27a;color:#222;border-radius:3px;padding:0 1px}#lh{margin:8px 0;font-size:14px;min-height:40px}#fab{position:fixed;left:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:7;background:var(--v);color:#fff;border-radius:999px;padding:12px 18px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.3)}:root[data-t=d] #fab{color:#0f1a17}#fab[hidden]{display:none}
 .res{display:block;width:100%;text-align:left;margin:8px 0;font-size:15px}.res small{color:var(--mu);display:block}
 #sheet{position:fixed;inset:auto 0 0 0;max-height:70vh;overflow:auto;background:var(--bg);border-top:4px solid var(--v);border-radius:18px 18px 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.25);transform:translateY(105%);transition:transform .25s;z-index:9;font:15px/1.55 Georgia,serif}
 #sheet.on{transform:none}
 @media(prefers-reduced-motion:reduce){#sheet{transition:none}}
 </style></head><body>
 <header><h1 id="home" role="button" tabindex="0">MANUAL PRESBITERIANO 2025</h1><button id="menos" aria-label="Diminuir letra">A−</button><button id="mais" aria-label="Aumentar letra">A+</button><button id="tema" aria-label="Alternar modo escuro">◐</button></header>
-<main id="app"></main><div id="sheet" role="dialog" aria-live="polite"></div>
+<main id="app"></main><button id="fab" hidden aria-label="Voltar">← Voltar</button><div id="sheet" role="dialog" aria-live="polite"></div>
 <script>
 (function(){
 var D=[],app=document.getElementById("app"),sheet=document.getElementById("sheet"),R=document.documentElement;
@@ -59,8 +59,8 @@ return'<button data-c="'+esc(p)+'" style="width:100%;margin-top:12px;text-align:
 function home(){closeSheet();var h='<input class="busca" id="q" type="search" placeholder="Buscar em todo o Manual (ex.: jubilação, art. 83)" aria-label="Buscar"><div id="res"></div><div id="lst">'+cont()+'<div class="faixa">Manual Presbiteriano<br><small style="font:400 14px Arial">com notas remissivas · Edição 2025</small></div><div class="lista">'+
 D.map(function(d,i){return'<button data-d="'+i+'">'+esc(d.title)+'<small>'+(d.sig?d.sig+" · ":"")+"págs. "+d.pages[0].p+"–"+d.pages[d.pages.length-1].p+'</small></button>'}).join("")+"</div></div>";
 app.innerHTML=h;var q=document.getElementById("q"),res=document.getElementById("res"),lst=document.getElementById("lst");
-app.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){go(b.dataset.c)}});app.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){go("#/"+D[b.dataset.d].id+"/0")}});
-var F="todos";q.oninput=function(){var qs=q.value.trim();var T=terms(qs);if(qs.length<2||!T.length){res.innerHTML="";lst.style.display="";Q=[];return}
+app.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){Q=[];go(b.dataset.c)}});app.querySelectorAll("[data-d]").forEach(function(b){b.onclick=function(){Q=[];go("#/"+D[b.dataset.d].id+"/0")}});
+q.oninput=function(){var qs=q.value.trim();LQ=qs;if(!restoring)F="todos";var T=terms(qs);if(qs.length<2||!T.length){res.innerHTML="";lst.style.display="";Q=[];return}
 lst.style.display="none";Q=T;var am=norm(qs).match(/^art(?:igo|\.)?\s*(\d+)\s*o?$/),A=[],N=[];
 units().forEach(function(u){var ok=am?u.label==="Art. "+am[1]+"º"||u.label==="Art. "+am[1]:T.every(function(t){return u.nt.indexOf(t)>=0});if(ok)A.push(u)});
 if(!am)notes().forEach(function(n){if(T.every(function(t){return n.nt.indexOf(t)>=0}))N.push(n)});
@@ -70,9 +70,9 @@ var chips='<div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0"><butto
 var out=L.slice(0,80).map(function(u){return'<button class="res" data-h="#/'+D[u.di].id+"/"+u.pi+"/"+u.ti+'"><b>'+esc(u.label)+"</b> "+snip(u.label.indexOf("Art.")===0?u.txt.replace(/^Art\.\s?\d+º?\.?\s*/,""):u.txt,T)+"<small>"+esc(D[u.di].title)+" · pág. "+D[u.di].pages[u.pi].p+"</small></button>"}).join("");
 var on=LN.slice(0,40).map(function(n){return'<button class="res" data-h="#/'+D[n.di].id+"/"+n.pi+'"><b>Nota '+n.num+"</b> "+snip(n.txt,T)+"<small>"+esc(D[n.di].title)+" · pág. "+D[n.di].pages[n.pi].p+"</small></button>"}).join("");
 res.innerHTML="<p><small>"+(A.length+N.length)+" resultado(s). Palavras em qualquer ordem.</small></p>"+chips+(out||on?out+(on&&out?"<h3>Notas</h3>":"")+on:"<p>Nada encontrado.</p>")+(L.length>80?"<p><small>Mostrando 80 de "+L.length+". Use os filtros ou acrescente palavras.</small></p>":"");
-res.querySelectorAll("[data-h]").forEach(function(b){b.onclick=function(){go(b.dataset.h)}});res.querySelectorAll("[data-f]").forEach(function(b){b.onclick=function(){F=b.dataset.f;draw()}})}
-draw()}}
-var Q=[],UN=null,NO=null;
+res.querySelectorAll("[data-h]").forEach(function(b){b.onclick=function(){SY=window.scrollY;go(b.dataset.h)}});res.querySelectorAll("[data-f]").forEach(function(b){b.onclick=function(){F=b.dataset.f;draw()}})}
+draw()};document.getElementById("fab").hidden=true;if(LQ){restoring=true;q.value=LQ;q.oninput();restoring=false;setTimeout(function(){window.scrollTo(0,SY)},0)}}
+var Q=[],UN=null,NO=null,LQ="",SY=0,F="todos",restoring=false,stack=[location.hash||"#"],skip=false;
 function terms(s){return norm(s).split(/\s+/).filter(function(t){return t.length>=2})}
 function strip(s){return s.replace(/\[\[\d+\]\]/g,"")}
 function units(){if(UN)return UN;UN=[];D.forEach(function(d,di){var c=null;d.pages.forEach(function(pg,pi){(pg.t||[]).forEach(function(t,ti){
@@ -90,9 +90,9 @@ try{localStorage.setItem("pos",location.hash)}catch(e){}
 var body=(pg.t||[]).map(function(t){return t[0]==="#"?"<h3>"+mk(t.slice(1),Q)+"</h3>":"<p>"+fmt(t)+"</p>"}).join("");
 var notas=(pg.n||[]).length?'<div class="n">'+pg.n.map(function(t){return"<p>"+mk(t.replace(/\[\[(\d+)\]\]/,"$1 – "),Q)+"</p>"}).join("")+"</div>":"";
 var nav='<div class="nav"><button id="pv"'+(pi?"":" disabled")+'>◀ Anterior</button><span>pág. '+pg.p+" · "+(pi+1)+"/"+d.pages.length+'</span><button id="pr"'+(pi<d.pages.length-1?"":" disabled")+'>Próxima ▶</button></div>';
-app.innerHTML='<button id="vo">← Documentos</button><div class="faixa">'+esc(d.title)+"</div>"+nav+'<div class="ler">'+body+notas+"</div>"+nav.replace(/id="p/g,'id="q').replace(/id="pv"/,'id="pv2"');
-closeSheet();if(Q.length)app.insertAdjacentHTML("afterbegin",'<button id="lh">✕ Limpar destaque: '+esc(Q.join(" "))+"</button>");var lh=document.getElementById("lh");if(lh)lh.onclick=function(){Q=[];leitor(id,pi,ti)};var tg=ti!=null?app.querySelectorAll(".ler > p, .ler > h3")[ti]:null;var fm=app.querySelector(".ler mark");if(tg&&tg.scrollIntoView){tg.scrollIntoView({block:"start"});window.scrollBy(0,-70)}else window.scrollTo(0,0);
-document.getElementById("vo").onclick=function(){go("#")};
+app.innerHTML='<button id="vo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg>Página inicial</button><div class="faixa">'+esc(d.title)+"</div>"+nav+'<div class="ler">'+body+notas+"</div>"+nav.replace(/id="p/g,'id="q').replace(/id="pv"/,'id="pv2"');
+document.getElementById("fab").hidden=false;closeSheet();if(Q.length)app.insertAdjacentHTML("afterbegin",'<button id="lh">✕ Limpar destaque: '+esc(Q.join(" "))+"</button>");var lh=document.getElementById("lh");if(lh)lh.onclick=function(){Q=[];leitor(id,pi,ti)};var tg=ti!=null?app.querySelectorAll(".ler > p, .ler > h3")[ti]:null;var fm=app.querySelector(".ler mark");if(tg&&tg.scrollIntoView){tg.scrollIntoView({block:"start"});window.scrollBy(0,-70)}else window.scrollTo(0,0);
+document.getElementById("vo").onclick=function(){LQ="";go("#")};
 [["pv",-1],["pv2",-1],["pr",1],["qr",1]].forEach(function(x){var b=document.getElementById(x[0]);if(b)b.onclick=function(){go("#/"+id+"/"+(pi+x[1]))}});
 var pr2=app.querySelectorAll(".nav button");pr2.forEach(function(b,i){b.onclick=function(){go("#/"+id+"/"+(pi+(i%2?1:-1)))}});
 app.querySelectorAll("sup").forEach(function(s){function o(){showNote(d,pi,s.dataset.n)}s.onclick=o;s.onkeydown=function(e){if(e.key==="Enter")o()}})}
@@ -100,9 +100,11 @@ function rota(){var m=location.hash.match(/^#\/([^/]+)\/(\d+)(?:\/(\d+))?/);m?le
 document.getElementById("mais").onclick=function(){S.fs=Math.min(30,S.fs+2);apply();save()};
 document.getElementById("menos").onclick=function(){S.fs=Math.max(14,S.fs-2);apply();save()};
 document.getElementById("tema").onclick=function(){S.t=S.t?"":"d";apply();save()};
-document.getElementById("home").onclick=function(){go("#")};
+document.getElementById("home").onclick=function(){LQ="";Q=[];go("#")};
 document.addEventListener("click",function(e){if(!sheet.contains(e.target)&&!e.target.matches("sup"))closeSheet()});
-window.addEventListener("hashchange",rota);
+function onHash(){var x=location.hash||"#";if(skip){skip=false}else if(stack.length>1&&stack[stack.length-2]===x){stack.pop()}else if(stack[stack.length-1]!==x){stack.push(x)}rota()}
+window.addEventListener("hashchange",onHash);
+document.getElementById("fab").onclick=function(){if(stack.length>1){stack.pop();skip=true;location.replace(location.pathname+location.search+stack[stack.length-1])}else{LQ="";go("#")}};
 app.innerHTML="<p>Carregando o Manual…</p>";
 fetch("data.json").then(function(r){return r.json()}).then(function(j){D=j.filter(function(d){return d.pages.length});
 rota()})
